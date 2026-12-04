@@ -1,0 +1,96 @@
+---
+title: Polynomial Linear Regression
+description: While Simple Linear Regression can only draw a straight line (y = b₀ + b₁x), Polynomial Regression bends that line into a curve by adding higher powers of x (x², x³, x⁴, ...)
+pubDate: "2026-12-02"
+author: Mohan Sai Puttagunta
+tags: []
+category: Blogs
+featured: false
+difficulty: Beginner
+previous: multi-linear-regression
+---
+
+Polynomial regression models curved (non-linear) relationships between features and a target variable by adding higher-power terms (like  x², x³ of existing features into a regression equation.Here is the key distinction that catches many people off guard: it is non-linear in the input features (x), but still linear in the learned coefficients (β). Because the model remains linear with respect to its weights, you still train it with standard linear regression machinery (such as Ordinary Least Squares) after expanding the features.
+
+![Screenshot 2026-12-03 at 8.17.42 PM](/images/polynomial-linear-regression-screenshot-2026-12-03-at-8-17-42-pm-mx7o63x0.png)
+
+| Dimension | Simple Linear | Multiple Linear | Polynomial |
+| --- | --- | --- | --- |
+| Input Features | 1 feature (x) | Multiple features (x1​,…,xp​) | 1 or more features, expanded to powers (x,x2,…,xd) |
+| Shape in Feature Space | Straight line (2D) | Flat plane / hyperplane | Curved line or curved surface |
+| Rate of Change (dx/dy​) | Constant (β1​) | Constant per feature (βj​) | Varies with the value of x (e.g., β1​+2β2​x) |
+| Under the Hood | Linear in parameters | Linear in parameters | Transformed features fed into a linear model |
+| Overfitting Risk | Low (high bias) | Moderate (grows with feature count) | Rises sharply as degree d increases |
+
+![WhatsApp Image 2026-12-02 at 11.04.38 PM](/images/polynomial-linear-regression-whatsapp-image-2026-12-02-at-11-04-38-pm-mx7nff1j.jpeg)
+
+![WhatsApp Image 2026-12-02 at 11.04.37 PM](/images/polynomial-linear-regression-whatsapp-image-2026-12-02-at-11-04-37-pm-mx7nfiwy.jpeg)
+
+```typescript
+import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
+
+
+dataset = pd.read_csv('Position_Salaries.csv')
+X = dataset.iloc[:, 1:-1].values
+y = dataset.iloc[:, -1].values
+
+
+from sklearn.linear_model import LinearRegression
+lin_reg = LinearRegression()
+lin_reg.fit(X, y)
+
+
+//Training the Polynomial Regression model on the whole dataset
+from sklearn.preprocessing import PolynomialFeatures
+poly_reg = PolynomialFeatures(degree = 4)
+X_poly = poly_reg.fit_transform(X)
+lin_reg_2 = LinearRegression()
+lin_reg_2.fit(X_poly, y)
+
+
+//Visualising the Linear Regression Results
+plt.scatter(X, y, color = 'red')
+plt.plot(X, lin_reg.predict(X), color = 'blue')
+plt.title('Truth or Bluff (Linear Regression)')
+plt.xlabel('Position Level')
+plt.ylabel('Salary')
+plt.show()
+
+//Visualising the Polynomial Regression results
+plt.scatter(X, y, color = 'red')
+plt.plot(X, lin_reg_2.predict(poly_reg.fit_transform(X)), color = 'blue')
+plt.title('Truth or Bluff (Polynomial Regression)')
+plt.xlabel('Position level')
+plt.ylabel('Salary')
+plt.show()
+
+
+//Visualising the Polynomial Regression results (for higher resolution and smoother curve)
+X_grid = np.arange(min(X), max(X), 0.1)
+X_grid = X_grid.reshape((len(X_grid), 1))
+plt.scatter(X, y, color = 'red')
+plt.plot(X_grid, lin_reg_2.predict(poly_reg.fit_transform(X_grid)), color = 'blue')
+plt.title('Truth or Bluff (Polynomial Regression)')
+plt.xlabel('Position level')
+plt.ylabel('Salary')
+plt.show()
+
+
+//Predicting a new result with Linear Regression
+lin_reg.predict([[6.5]])
+//array([330378.78787879])
+
+//Predicting a new result with Polynomial Regression
+lin_reg_2.predict(poly_reg.fit_transform([[6.5]]))
+//array([158862.45265155])
+```
+
+![Screenshot 2026-12-04 at 10.37.06 PM](/images/polynomial-linear-regression-screenshot-2026-12-04-at-10-37-06-pm-mx98mbap.png)
+
+![Screenshot 2026-12-04 at 10.37.33 PM](/images/polynomial-linear-regression-screenshot-2026-12-04-at-10-37-33-pm-mx98mfbh.png)
+
+![Screenshot 2026-12-04 at 10.37.46 PM](/images/polynomial-linear-regression-screenshot-2026-12-04-at-10-37-46-pm-mx98mjlh.png)
+
+![Screenshot 2026-12-04 at 10.38.05 PM](/images/polynomial-linear-regression-screenshot-2026-12-04-at-10-38-05-pm-mx98msim.png)
