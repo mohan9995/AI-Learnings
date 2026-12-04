@@ -87,6 +87,7 @@
 <span class="line"></span>
 <span class="line"></span>
 <span class="line"><span style="color:#6A737D">//Training the Polynomial Regression model on the whole dataset</span></span>
+<span class="line"><span style="color:#6A737D">//PolynomialFeatures(degree = 4)), degree is the highest power (exponent) to which your input variable x(x², x³, x⁴, ...) is raised.</span></span>
 <span class="line"><span style="color:#F97583">from</span><span style="color:#E1E4E8"> sklearn.preprocessing import PolynomialFeatures</span></span>
 <span class="line"><span style="color:#E1E4E8">poly_reg = PolynomialFeatures(degree = 4)</span></span>
 <span class="line"><span style="color:#E1E4E8">X_poly = poly_reg.fit_transform(X)</span></span>
@@ -128,7 +129,9 @@
 <span class="line"></span>
 <span class="line"><span style="color:#6A737D">//Predicting a new result with Polynomial Regression</span></span>
 <span class="line"><span style="color:#E1E4E8">lin_reg_2.predict(poly_reg.fit_transform([[6.5]]))</span></span>
-<span class="line"><span style="color:#6A737D">//array([158862.45265155])</span></span></code></pre>
+<span class="line"><span style="color:#6A737D">//array([158862.45265155])</span></span>
+<span class="line"></span>
+<span class="line"></span></code></pre>
 <p><img src="/images/polynomial-linear-regression-screenshot-2026-12-04-at-10-37-06-pm-mx98mbap.png" alt="Screenshot 2026-12-04 at 10.37.06 PM"/></p>
 <p><img src="/images/polynomial-linear-regression-screenshot-2026-12-04-at-10-37-33-pm-mx98mfbh.png" alt="Screenshot 2026-12-04 at 10.37.33 PM"/></p>
 <p><img src="/images/polynomial-linear-regression-screenshot-2026-12-04-at-10-37-46-pm-mx98mjlh.png" alt="Screenshot 2026-12-04 at 10.37.46 PM"/></p>

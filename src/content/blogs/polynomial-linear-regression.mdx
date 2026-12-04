@@ -43,6 +43,7 @@ lin_reg.fit(X, y)
 
 
 //Training the Polynomial Regression model on the whole dataset
+//PolynomialFeatures(degree = 4)), degree is the highest power (exponent) to which your input variable x(x², x³, x⁴, ...) is raised.
 from sklearn.preprocessing import PolynomialFeatures
 poly_reg = PolynomialFeatures(degree = 4)
 X_poly = poly_reg.fit_transform(X)
@@ -85,6 +86,8 @@ lin_reg.predict([[6.5]])
 //Predicting a new result with Polynomial Regression
 lin_reg_2.predict(poly_reg.fit_transform([[6.5]]))
 //array([158862.45265155])
+
+
 ```
 
 ![Screenshot 2026-12-04 at 10.37.06 PM](/images/polynomial-linear-regression-screenshot-2026-12-04-at-10-37-06-pm-mx98mbap.png)
