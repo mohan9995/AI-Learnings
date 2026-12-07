@@ -1,0 +1,133 @@
+---
+title: Support Vector Regression(SVR)
+description: Learn Support Vector Regression (SVR) with the ε-insensitive tube, mandatory StandardScaler feature scaling, and the Position_Salaries.csv Truth or Bluff Python example.
+pubDate: "2026-12-07"
+author: Mohan Sai Puttagunta
+tags:
+  - Machine Learning
+  - Regression
+  - SVR
+  - Scikit-Learn
+  - Python
+category: Blogs
+featured: false
+difficulty: Beginner
+previous: polynomial-linear-regression
+series: Regression
+---
+
+Support Vector Regression (SVR) is a supervised machine learning algorithm for predicting continuous numerical values that adapts the principles of Support Vector Machines (SVM) to regression. Instead of fitting a line or curve to minimize squared errors across every single point (like Ordinary Least Squares in Simple, Multiple, and Polynomial Regression), SVR constructs a decision boundary surrounded by an **ε-insensitive tube** (margin of tolerance) and aims to keep as many data points inside that tube as possible while keeping the model smooth and flat.
+
+![Support Vector Regression ε-Insensitive Tube Diagram](/images/support-vector-regression-svr-epsilon-tube-diagram.png)
+
+*SVR fits a prediction curve surrounded by a ±ε margin; only points on or outside the tube act as Support Vectors.*
+
+## How SVR Compares to Linear & Polynomial Regression
+
+| Dimension | Simple / Multi Linear | Polynomial Regression | Support Vector Regression (SVR) |
+| --- | --- | --- | --- |
+| Training Objective | Minimize sum of squared errors (OLS) | Minimize squared errors on expanded powers | Keep errors within ±ε tube while maximizing flatness |
+| Feature Scaling | Not required (coefficients compensate) | Not required (coefficients compensate) | Mandatory on both X and y (StandardScaler) |
+| Sensitivity to Outliers | High (outliers pull the line) | High (high degrees overfit outliers) | Low — points outside ±ε are damped via C |
+| Non-Linear Curves | Straight line / flat plane | Explicit polynomial terms (x², x³, ...) | Implicit via Kernel Trick (e.g., RBF kernel) |
+
+## Why Feature Scaling Is Mandatory in SVR
+
+> [!IMPORTANT]
+> Unlike Simple, Multiple, and Polynomial Linear Regression—where each coefficient (b₁, b₂, ...) automatically scales to match the magnitude of its feature—SVR computes distances in feature space (especially with the RBF kernel). If Position Level ranges from 1–10 while Salary ranges from 45,000–1,000,000, Salary completely dominates the math unless we apply StandardScaler separately to both X and y.
+
+## Dataset: Truth or Bluff (Position_Salaries.csv)
+
+Just like in **Polynomial Linear Regression**, we use the same **Position_Salaries.csv** dataset (10 job levels from Business Analyst at USD 45,000 up to CEO at USD 1,000,000). A candidate with a **6.5 Position Level** claims they earned USD 160,000 at their previous company—let us test whether SVR confirms they are telling the truth or bluffing.
+
+![Position_Salaries.csv Dataset Table](/images/support-vector-regression-svr-position-salaries-dataset.png)
+
+*Position_Salaries.csv: 10 position levels and corresponding salaries used across Polynomial Regression and SVR.*
+
+## Python Implementation (RBF Kernel + Feature Scaling)
+
+Notice two key steps that differ from our earlier regression models:
+1. **Reshaping `y` into a 2D array** (`y = y.reshape(len(y), 1)`) because `StandardScaler` always expects a 2D matrix.
+2. **Using two separate scalers** (`sc_X` and `sc_y`) because `sc_X` computes the mean and standard deviation of Position Levels (1–10), whereas `sc_y` computes them for Salaries (45,000–1,000,000). Reusing the same scaler would corrupt the transformation.
+
+```python
+# Support Vector Regression (SVR)
+
+# Importing the libraries
+import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
+
+# Importing the dataset
+dataset = pd.read_csv('Position_Salaries.csv')
+X = dataset.iloc[:, 1:-1].values
+y = dataset.iloc[:, -1].values
+print(X)
+print(y)
+y = y.reshape(len(y), 1)
+print(y)
+
+# Feature Scaling
+from sklearn.preprocessing import StandardScaler
+sc_X = StandardScaler()
+sc_y = StandardScaler()
+X = sc_X.fit_transform(X)
+y = sc_y.fit_transform(y)
+print(X)
+print(y)
+
+# Training the SVR model on the whole dataset
+from sklearn.svm import SVR
+regressor = SVR(kernel = 'rbf')
+regressor.fit(X, y)
+
+# Predicting a new result (Position Level = 6.5)
+sc_y.inverse_transform(regressor.predict(sc_X.transform([[6.5]])).reshape(-1, 1))
+
+# Visualising the SVR results
+plt.scatter(sc_X.inverse_transform(X), sc_y.inverse_transform(y), color = 'red')
+plt.plot(sc_X.inverse_transform(X), sc_y.inverse_transform(regressor.predict(X).reshape(-1, 1)), color = 'blue')
+plt.title('Truth or Bluff (SVR)')
+plt.xlabel('Position level')
+plt.ylabel('Salary')
+plt.show()
+
+# Visualising the SVR results (for higher resolution and smoother curve)
+X_grid = np.arange(min(sc_X.inverse_transform(X)), max(sc_X.inverse_transform(X)), 0.1)
+X_grid = X_grid.reshape((len(X_grid), 1))
+plt.scatter(sc_X.inverse_transform(X), sc_y.inverse_transform(y), color = 'red')
+plt.plot(X_grid, sc_y.inverse_transform(regressor.predict(sc_X.transform(X_grid)).reshape(-1, 1)), color = 'blue')
+plt.title('Truth or Bluff (SVR)')
+plt.xlabel('Position level')
+plt.ylabel('Salary')
+plt.show()
+```
+
+## Predicting a New Result (Level 6.5)
+
+```python
+sc_y.inverse_transform(regressor.predict(sc_X.transform([[6.5]])).reshape(-1,1))
+# Output:
+# array([[170370.0204065]])
+```
+
+Therefore, our SVR model predicts that the salary of an employee at **Position Level 6.5** is **USD 170,370.02**—very close to the candidate's stated USD 160,000, confirming their claim is realistic (compare that to Polynomial Regression degree 4, which predicted USD 158,862.45, and Simple Linear Regression, which over-predicted USD 330,378.79).
+
+**Important Note 1 (2D Input Format):** Just like in Simple and Multiple Linear Regression, `[[6.5]]` is wrapped in double brackets because `transform` and `predict` expect a 2D array (`6.5` → scalar, `[6.5]` → 1D array, `[[6.5]]` → 2D array).
+
+**Important Note 2 (Transform & Inverse Transform):** Because the SVR model was trained on scaled `X` and scaled `y`, we first scale `[[6.5]]` with `sc_X.transform(...)`, run `regressor.predict(...)`, and finally apply `sc_y.inverse_transform(...).reshape(-1, 1)` to convert the prediction back into real salary units.
+
+## Visualising the SVR Results
+
+![Truth or Bluff (SVR) - Discrete Plot](/images/support-vector-regression-svr-truth-or-bluff-svr-plot.png)
+
+*SVR predictions plotted at the original discrete position levels (1 to 10).*
+
+Just like with Polynomial Regression, evaluating the model only at integer levels (1, 2, ..., 10) creates straight segments between points. Using `X_grid` with a `0.1` step gives us the true smooth RBF curve:
+
+![Truth or Bluff (SVR) - Smooth High-Resolution Curve](/images/support-vector-regression-svr-truth-or-bluff-svr-smooth-curve.png)
+
+*High-resolution SVR curve (0.1 step grid). Notice how the RBF SVR stays robust against the USD 1,000,000 CEO outlier at Level 10.*
+
+> [!TIP]
+> Why does the blue SVR curve sit below the red CEO dot (USD 1,000,000) at Level 10? Because the CEO salary jumps dramatically compared to Levels 1–9, SVR treats that extreme jump as an outlier outside the ε-tube instead of bending aggressively to fit it—keeping predictions accurate across Levels 1–9.
