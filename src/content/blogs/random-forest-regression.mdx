@@ -1,0 +1,111 @@
+---
+title: Random Forest Regression
+description: Learn Random Forest Regression with bootstrap ensemble averaging across multiple Decision Trees and the Position_Salaries.csv Truth or Bluff Python example.
+pubDate: "2026-12-07"
+author: Mohan Sai Puttagunta
+tags:
+  - Machine Learning
+  - Regression
+  - Random Forest
+  - Ensemble
+  - Scikit-Learn
+  - Python
+category: Blogs
+featured: false
+difficulty: Beginner
+previous: decision-tree-regression
+series: Regression
+---
+
+Random Forest Regression is an **ensemble learning** technique that builds multiple independent Decision Trees on random subsets of the training data (bootstrap aggregating, or **bagging**) and averages all of their predictions to produce a final result. Instead of relying on a single tree—which can be sensitive to noise and have coarse jumps—a Random Forest combines a "wisdom of the crowd" across `n_estimators` trees to achieve higher accuracy and lower variance.
+
+![Random Forest Regression Ensemble Bagging Diagram](/images/random-forest-regression-ensemble-bagging-diagram.png)
+
+*Random Forest Regression trains K independent Decision Trees and averages their individual predictions.*
+
+## Decision Tree vs Random Forest Regression
+
+| Dimension | Single Decision Tree | Random Forest Regression (Ensemble) |
+| --- | --- | --- |
+| Model Count | 1 CART tree | K independent trees (e.g. n_estimators = 10, 100, 500) |
+| Feature Scaling | Not required | Not required |
+| Step Granularity | Coarse jumps (10 steps on 10 rows) | Many finer intermediate steps from averaged trees |
+| Overfitting / Variance | Prone to overfitting individual samples | Much lower variance; more stable predictions |
+| Level 6.5 Prediction | USD 150,000.00 | USD 167,000.00 (closer to candidate claim & SVR!) |
+
+> [!IMPORTANT]
+> Adding more trees (`n_estimators`) creates more averaged staircase steps between known data points, reducing sharp jumps without losing the non-linear power of tree-based splitting.
+
+## Dataset: Truth or Bluff (Position_Salaries.csv)
+
+Using the same **Position_Salaries.csv** dataset (Business Analyst Level 1 at USD 45,000 through CEO Level 10 at USD 1,000,000), let us test **Random Forest Regression** with `n_estimators = 10` on the candidate claiming USD 160,000 at **Position Level 6.5**.
+
+![Position_Salaries.csv Dataset Table](/images/random-forest-regression-position-salaries-dataset.png)
+
+*Position_Salaries.csv: Same 10-row HR salary dataset used across Polynomial Regression, SVR, and Decision Trees.*
+
+## Python Implementation (RandomForestRegressor)
+
+We import `RandomForestRegressor` from `sklearn.ensemble`, set `n_estimators = 10` (10 trees) and `random_state = 0` for reproducibility, and visualize the ensemble step curve with a `0.01`-resolution grid (`X_grid`).
+
+```python
+# Random Forest Regression
+
+# Importing the libraries
+import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
+
+# Importing the dataset
+dataset = pd.read_csv('Position_Salaries.csv')
+X = dataset.iloc[:, 1:-1].values
+y = dataset.iloc[:, -1].values
+
+# Training the Random Forest Regression model on the whole dataset
+from sklearn.ensemble import RandomForestRegressor
+regressor = RandomForestRegressor(n_estimators = 10, random_state = 0)
+regressor.fit(X, y)
+
+# Predicting a new result (Position Level = 6.5)
+regressor.predict([[6.5]])
+
+# Visualising the Random Forest Regression results (higher resolution)
+X_grid = np.arange(min(X), max(X), 0.01)
+X_grid = X_grid.reshape((len(X_grid), 1))
+plt.scatter(X, y, color = 'red')
+plt.plot(X_grid, regressor.predict(X_grid), color = 'blue')
+plt.title('Truth or Bluff (Random Forest Regression)')
+plt.xlabel('Position level')
+plt.ylabel('Salary')
+plt.show()
+```
+
+## Predicting a New Result (Level 6.5)
+
+```python
+regressor.predict([[6.5]])
+# Output:
+# array([167000.])
+```
+
+Our 10-tree Random Forest predicts **USD 167,000.00** for **Position Level 6.5**—strikingly close to the candidate's stated USD 160,000 (and right alongside Polynomial Regression at USD 158,862.45 and SVR at USD 170,370.02), validating that the candidate is telling the truth!
+
+**Important Note 1 (2D Input Array):** Just like all Scikit-Learn regressors, `predict([[6.5]])` expects a 2D array input (`6.5` → scalar, `[6.5]` → 1D array, `[[6.5]]` → 2D array).
+
+**Important Note 2 (Why Ensemble Averaging Improves Step Resolution):** Notice in the plot below how there are now multiple intermediate steps between Level 6 and Level 7 (and between Level 8 and Level 9) instead of one big jump, because different bootstrap trees placed split thresholds slightly differently and their average smooths out the staircase.
+
+## Visualising the Random Forest Results (High Resolution)
+
+![Truth or Bluff (Random Forest Regression) High Resolution Plot](/images/random-forest-regression-truth-or-bluff-random-forest-plot.png)
+
+*High-resolution Random Forest curve (10 trees, 0.01 step grid): more intermediate steps yield a realistic USD 167,000 prediction at Level 6.5.*
+
+## Regression Series Wrap-Up (Level 6.5 Benchmark)
+
+| Model | Scaling Required? | Predicted Salary (Level 6.5) | Verdict vs USD 160,000 Claim |
+| --- | --- | --- | --- |
+| Simple Linear Regression (on Position_Salaries) | No | USD 330,378.79 | Way too high (linear underfit) |
+| Polynomial Regression (degree 4) | No | USD 158,862.45 | Spot-on match |
+| Support Vector Regression (RBF) | Yes (X & y) | USD 170,370.02 | Accurate & outlier-resistant |
+| Decision Tree Regression | No | USD 150,000.00 | Coarse single-leaf average |
+| Random Forest Regression (10 trees) | No | USD 167,000.00 | Accurate ensemble average |
