@@ -1,0 +1,103 @@
+---
+title: Decision Tree Regression
+description: Learn Decision Tree Regression (CART) with recursive splitting, step-function visualization, and the Position_Salaries.csv Truth or Bluff Python example.
+pubDate: "2026-12-07"
+author: Mohan Sai Puttagunta
+tags:
+  - Machine Learning
+  - Regression
+  - Decision Tree
+  - Scikit-Learn
+  - Python
+category: Blogs
+featured: false
+difficulty: Beginner
+previous: support-vector-regression-svr
+next: random-forest-regression
+series: Regression
+---
+
+Decision Tree Regression (CART — Classification and Regression Trees) is a non-parametric supervised machine learning model that predicts continuous values by recursively splitting the dataset into smaller intervals. Unlike Linear Regression, Polynomial Regression, or SVR—which fit a continuous equation or smooth curve—a Decision Tree divides the feature space into distinct regions and predicts the **average target value** of all training points inside each terminal leaf.
+
+![Decision Tree Regression Splits and Step Curve Diagram](/images/decision-tree-regression-tree-splits-step-curve.png)
+
+*CART splits Position Level thresholds into intervals and outputs a constant stepwise average inside each leaf.*
+
+## How Decision Tree Regression Compares to Previous Models
+
+| Dimension | Polynomial Regression | Support Vector Regression (SVR) | Decision Tree Regression |
+| --- | --- | --- | --- |
+| Prediction Shape | Smooth continuous curve | Smooth kernel curve inside ±ε tube | Piecewise constant step function |
+| Feature Scaling | Not required | Mandatory (StandardScaler on X and y) | Not required (splits on rank/thresholds) |
+| Single-Feature Fit | Good if degree matches curve | Smooth and outlier-resistant | Step-like; shines on multi-feature data |
+| Overfitting Risk | High at large polynomial degrees | Controlled by C and ε margin | High without max_depth / ensemble averaging |
+
+> [!NOTE]
+> Just like Simple, Multiple, and Polynomial Linear Regression, Decision Tree Regression does NOT require feature scaling. Because tree splits only check threshold inequalities (e.g., Position Level ≤ 6.5), scaling features leaves the split boundaries unchanged.
+
+## Dataset: Truth or Bluff (Position_Salaries.csv)
+
+Continuing with our **Position_Salaries.csv** benchmark (10 levels from Business Analyst at USD 45,000 up to CEO at USD 1,000,000), let us see what Decision Tree Regression predicts for a candidate at **Position Level 6.5** claiming USD 160,000.
+
+![Position_Salaries.csv Dataset Table](/images/decision-tree-regression-position-salaries-dataset.png)
+
+*Position_Salaries.csv: The 10 position levels and salaries used to train Decision Tree Regression.*
+
+## Python Implementation (DecisionTreeRegressor)
+
+We train `DecisionTreeRegressor(random_state = 0)` directly on `X` and `y` without scaling. Notice that when visualizing the curve, we use a high-resolution grid `X_grid` with step `0.01`—otherwise plotting only levels 1–10 would draw misleading diagonal lines connecting the dots instead of showing the true vertical step jumps!
+
+```python
+# Decision Tree Regression
+
+# Importing the libraries
+import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
+
+# Importing the dataset
+dataset = pd.read_csv('Position_Salaries.csv')
+X = dataset.iloc[:, 1:-1].values
+y = dataset.iloc[:, -1].values
+
+# Training the Decision Tree Regression model on the whole dataset
+from sklearn.tree import DecisionTreeRegressor
+regressor = DecisionTreeRegressor(random_state = 0)
+regressor.fit(X, y)
+
+# Predicting a new result (Position Level = 6.5)
+regressor.predict([[6.5]])
+
+# Visualising the Decision Tree Regression results (higher resolution)
+X_grid = np.arange(min(X), max(X), 0.01)
+X_grid = X_grid.reshape((len(X_grid), 1))
+plt.scatter(X, y, color = 'red')
+plt.plot(X_grid, regressor.predict(X_grid), color = 'blue')
+plt.title('Truth or Bluff (Decision Tree Regression)')
+plt.xlabel('Position level')
+plt.ylabel('Salary')
+plt.show()
+```
+
+## Predicting a New Result (Level 6.5)
+
+```python
+regressor.predict([[6.5]])
+# Output:
+# array([150000.])
+```
+
+The Decision Tree predicts **USD 150,000.00** for Position Level `6.5`—because `6.5` falls cleanly inside the interval `[5.5, 6.5]` centered around Region Manager (Level 6, Salary USD 150,000).
+
+**Important Note 1 (2D Input Array):** Just like in Linear Regression and SVR, `[[6.5]]` is passed as a 2D array (`6.5` → scalar, `[6.5]` → 1D array, `[[6.5]]` → 2D array).
+
+**Important Note 2 (Why 1D Single-Feature Data Looks Stepwise):** A single Decision Tree works best on datasets with multiple features in higher dimensions. On a tiny 1D dataset with 10 rows, every point forms its own narrow flat step, so predictions do not interpolate smoothly between Level 6 (USD 150,000) and Level 7 (USD 200,000).
+
+## Visualising the Decision Tree Results (High Resolution)
+
+![Truth or Bluff (Decision Tree Regression) High Resolution Plot](/images/decision-tree-regression-truth-or-bluff-decision-tree-plot.png)
+
+*High-resolution plot (X_grid step 0.01) revealing the piecewise constant steps around every Position Level.*
+
+> [!TIP]
+> Notice the limitation: anywhere between Level 5.5 and Level 6.5, the single tree predicts a flat USD 150,000, and at 6.51 it jumps straight to USD 200,000. In the next blog, we solve this using an ensemble of many trees: Random Forest Regression!
