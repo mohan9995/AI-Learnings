@@ -144,6 +144,7 @@ body::before {
 
 /* Typography & Prose */
 .prose {
+  min-width: 0;
   font-size: 1rem;
   line-height: 1.8;
   max-width: 75ch;
@@ -212,6 +213,19 @@ body::before {
   border: 0;
   border-top: 1px solid var(--border);
   margin: 2.5rem 0;
+}
+
+.prose .table-scroll-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 1.75rem;
+  border-radius: 0.5rem;
+}
+
+.prose .table-scroll-wrapper table {
+  margin-bottom: 0;
 }
 
 .prose table {
