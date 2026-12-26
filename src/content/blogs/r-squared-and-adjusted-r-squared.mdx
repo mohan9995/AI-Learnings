@@ -1,0 +1,177 @@
+---
+title: "R-Squared & Adjusted R-Squared: Evaluating Goodness of Fit in Regression Models"
+description: Learn how R-Squared (R²) measures goodness of fit in regression models, why it can be misleading with multiple features, how Adjusted R-Squared solves this problem, and the key differences between them.
+pubDate: "2026-12-26"
+author: Mohan Sai Puttagunta
+tags:
+  - Machine Learning
+  - Regression
+  - Evaluation Metrics
+  - R-Squared
+  - Adjusted R-Squared
+  - Scikit-Learn
+  - Python
+category: Blogs
+featured: false
+difficulty: Beginner
+parent: getting-started-with-machine-learning
+previous: regression-models-comparison-guide
+series: Regression
+faqs:
+  - question: "What is a good R-Squared value?"
+    answer: "There is no universal threshold. In controlled physics or engineering experiments, an R² above 0.90 is common. In human behavior, finance, or social sciences, an R² of 0.30 to 0.50 can still be very meaningful and useful."
+  - question: "Can R-Squared ever be negative?"
+    answer: "Yes. When a regression model performs worse than simply predicting the mean of the target variable (so SS_res > SS_tot), R² becomes negative. This often happens on unseen test data when a model severely overfits or fails to generalize."
+  - question: "Why should I use Adjusted R-Squared instead of R-Squared in Multiple Linear Regression?"
+    answer: "Standard R² never decreases when you add more features—even completely random noise. Adjusted R² penalizes you for adding predictors that do not meaningfully improve the model, helping you avoid overfitting and select only useful features."
+---
+
+Once you have built a regression model—whether it is Simple Linear, Multiple Linear, Polynomial, SVR, Decision Tree, or Random Forest—the next critical question is: **how well does this model actually fit the data?**
+
+In regression, one of the most widely used metrics for evaluating **goodness of fit** is **R-Squared ($R^2$)**, also known as the **Coefficient of Determination**. However, when you move from one feature to multiple features, standard $R^2$ has a subtle trap—which is where **Adjusted R-Squared** comes in.
+
+This guide explains how both metrics work mathematically and intuitively, shows you how to compute them in Python, and breaks down the key differences between them.
+
+---
+
+## 1. What is R-Squared ($R^2$)?
+
+**R-Squared ($R^2$)** measures the **proportion of variance in the target variable ($y$) that is explained by your regression model**.
+
+To understand $R^2$, imagine comparing two models:
+
+1. **The Mean Baseline ($\bar{y}$):** A naive model that ignores all input features and simply predicts the average value of $y$ for every observation.
+2. **Your Regression Model ($\hat{y}$):** A fitted model that uses your features ($X$) to predict $y$.
+
+![Visual comparison of Total Sum of Squares (SS_tot) versus Residual Sum of Squares (SS_res) illustrating R-Squared](/images/r-squared-ss-res-vs-ss-tot.png)
+
+*Comparing the error from the naive mean baseline ($SS_{tot}$) against the error from the fitted regression model ($SS_{res}$).*
+
+### The Formula
+
+$$
+R^2 = 1 - \frac{SS_{res}}{SS_{tot}}
+$$
+
+Where:
+
+* **$SS_{res}$ (Residual Sum of Squares):** The sum of squared differences between the actual values and the model's predictions:
+  $$
+  SS_{res} = \sum_{i=1}^{n} (y_i - \hat{y}_i)^2
+  $$
+* **$SS_{tot}$ (Total Sum of Squares):** The sum of squared differences between the actual values and the mean of $y$:
+  $$
+  SS_{tot} = \sum_{i=1}^{n} (y_i - \bar{y})^2
+  $$
+
+### How to Interpret $R^2$
+
+| $R^2$ Value | Interpretation |
+| --- | --- |
+| **$R^2 = 1.0$** | **Perfect fit.** The model explains 100% of the variance in $y$ ($SS_{res} = 0$). |
+| **$0 < R^2 < 1$** | The model explains that percentage of variance (e.g., `0.85` = 85% explained). |
+| **$R^2 = 0.0$** | The model performs no better than predicting the average value $\bar{y}$ every time. |
+| **$R^2 < 0.0$** | The model performs **worse** than predicting the mean (usually on unseen test data). |
+
+> **Tip:** An extremely high $R^2$ (like `0.999`) on training data does **not** automatically mean you have a great model. It can be a sign of **overfitting**—always evaluate $R^2$ on unseen test data.
+
+---
+
+## 2. The Problem with Standard R-Squared
+
+Suppose you are predicting house prices using **Square Footage** and **Number of Bedrooms**, and you get an $R^2$ of **0.78**.
+
+Now imagine you add a completely irrelevant feature—like **the homeowner's favorite color** or **a column of random numbers**. What happens to standard $R^2$?
+
+**Standard $R^2$ will never decrease.** Because Ordinary Least Squares (OLS) can always set the new feature's coefficient to `0` (or find a tiny accidental correlation in the training data), $SS_{res}$ can only stay the same or shrink slightly. As a result, $R^2$ either stays flat or creeps upward.
+
+This creates a dangerous illusion: if you judge a model solely by $R^2$, you will be tempted to keep adding more and more useless features, leading to **overfitting** and poor real-world generalization.
+
+---
+
+## 3. What is Adjusted R-Squared?
+
+**Adjusted R-Squared ($R^2_{adj}$)** fixes this flaw by introducing a **penalty for the number of independent variables (predictors)** in your model.
+
+If a new feature genuinely improves the model more than you would expect by chance, **Adjusted $R^2$ increases**. If the new feature is irrelevant noise, **Adjusted $R^2$ decreases**.
+
+![Chart comparing R-Squared and Adjusted R-Squared as the number of features increases](/images/r-squared-vs-adjusted-r-squared-features.png)
+
+*Standard $R^2$ keeps climbing even after irrelevant features are added, while Adjusted $R^2$ peaks at the optimal feature set and declines afterward.*
+
+### The Formula
+
+$$
+R^2_{adj} = 1 - (1 - R^2)\frac{n - 1}{n - k - 1}
+$$
+
+Where:
+
+* **$R^2$** = Standard R-Squared value
+* **$n$** = Number of observations (rows / samples) in the dataset
+* **$k$** = Number of independent variables (features / predictors)
+
+### Notice the Math Behind the Penalty
+
+Look at the fraction $\frac{n - 1}{n - k - 1}$:
+
+* As you add a new feature, **$k$ increases**.
+* This makes the denominator **$n - k - 1$ smaller**, which makes the fraction $\frac{n - 1}{n - k - 1}$ **larger**.
+* Therefore, $(1 - R^2)\frac{n - 1}{n - k - 1}$ grows—**pulling Adjusted $R^2$ down** unless $R^2$ improves enough to outweigh the penalty.
+* For the same dataset and model with $k \ge 1$, **Adjusted $R^2$ is always less than or equal to standard $R^2$** (as long as $R^2 < 1$).
+
+---
+
+## 4. Key Differences Between R-Squared and Adjusted R-Squared
+
+| Feature | R-Squared ($R^2$) | Adjusted R-Squared ($R^2_{adj}$) |
+| --- | --- | --- |
+| **Core Purpose** | Measures how much variance in $y$ is explained by the model. | Measures explained variance **adjusted for the number of predictors**. |
+| **Effect of Adding Random Features** | Always **increases or stays the same**. | **Decreases** if the new feature adds little or no real value. |
+| **Penalty for Complexity** | None. | Penalizes unnecessary features via degrees of freedom ($n - k - 1$). |
+| **Value Relationship** | Always $\ge R^2_{adj}$ (for $k \ge 1, R^2 < 1$). | Always $\le R^2$. |
+| **Typical Range** | Usually $0$ to $1$ (can be negative on bad fits). | Can be negative when $k$ is large relative to $n$ and $R^2$ is low. |
+| **Best Use Case** | Simple Linear Regression (1 feature) & general goodness-of-fit reporting. | **Multiple Linear Regression**, feature selection, and comparing models with different numbers of features. |
+
+---
+
+## 5. Calculating Both in Python (`scikit-learn`)
+
+Scikit-Learn provides `r2_score` out of the box. Adjusted $R^2$ is just one extra line of Python using the formula above:
+
+```python
+import numpy as np
+from sklearn.metrics import r2_score
+
+# Assuming y_test, y_pred, and X_test are already defined
+r2 = r2_score(y_test, y_pred)
+
+n = X_test.shape[0]  # Number of samples (observations)
+k = X_test.shape[1]  # Number of features (predictors)
+
+adjusted_r2 = 1 - (1 - r2) * (n - 1) / (n - k - 1)
+
+print(f"R-Squared:          {r2:.4f}")
+print(f"Adjusted R-Squared: {adjusted_r2:.4f}")
+```
+
+### Practical Example: Adding a Random Noise Feature
+
+Let's see what happens when you add a useless random column to a regression dataset:
+
+* **Model A (2 useful features, $n = 100$):**
+  * $R^2 = 0.8500$
+  * $R^2_{adj} = 1 - (1 - 0.8500) \times \frac{99}{97} = 0.8469$
+* **Model B (2 useful features + 10 random noise features, $k = 12, n = 100$):**
+  * $R^2 = 0.8550$ *(looks slightly better!)*
+  * $R^2_{adj} = 1 - (1 - 0.8550) \times \frac{99}{87} = 0.8350$ *(drops clearly—exposing the noise!)*
+
+In this example, someone looking only at $R^2$ would mistakenly choose **Model B**. Looking at **Adjusted $R^2$** immediately tells you **Model A** is the cleaner, better-generalizing model.
+
+---
+
+## Summary & Takeaways
+
+* Use **R-Squared ($R^2$)** to quickly understand what percentage of your target variable's variance your model captures.
+* Use **Adjusted R-Squared ($R^2_{adj}$)** whenever you have **multiple features** or are **comparing two models with different numbers of predictors**.
+* Remember: a high $R^2$ on training data alone is never enough—combine $R^2$ and Adjusted $R^2$ with **test-set evaluation** and error metrics like **RMSE** or **MAE** for a complete picture of model performance.
