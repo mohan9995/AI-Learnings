@@ -38,10 +38,10 @@ This guide explains how both metrics work mathematically and intuitively, shows 
 
 **R-Squared ($R^2$)** measures the **proportion of variance in the target variable ($y$) that is explained by your regression model**.
 
-To understand $R^2$, imagine comparing two models:
+To make this concrete, think about the **`Salary_Data.csv`** example from our [Simple Linear Regression](/blogs/simple-linear-regression/) guide, where we predict **Salary ($y$)** from **Years of Experience ($x$)**. Imagine comparing two ways of predicting an employee's salary:
 
-1. **The Mean Baseline ($\bar{y}$):** A naive model that ignores all input features and simply predicts the average value of $y$ for every observation.
-2. **Your Regression Model ($\hat{y}$):** A fitted model that uses your features ($X$) to predict $y$.
+1. **The Mean Baseline ($\bar{y}$):** A naive model that ignores `Years of Experience` completely and simply predicts the average salary for every employee.
+2. **Your Regression Model ($\hat{y}$):** The fitted `LinearRegression` line (`y = b0 + b1 * x`) that uses `Years of Experience` to predict `Salary`.
 
 ![Visual comparison of Total Sum of Squares (SS_tot) versus Residual Sum of Squares (SS_res) illustrating R-Squared](/images/r-squared-ss-res-vs-ss-tot.png)
 
@@ -79,13 +79,15 @@ Where:
 
 ## 2. The Problem with Standard R-Squared
 
-Suppose you are predicting house prices using **Square Footage** and **Number of Bedrooms**, and you get an $R^2$ of **0.78**.
+Now let's move from **1 feature** (`Salary_Data.csv`) to **multiple features** using the **`50_Startups.csv`** example from our [Multi Linear Regression](/blogs/multi-linear-regression/) guide.
 
-Now imagine you add a completely irrelevant feature—like **the homeowner's favorite color** or **a column of random numbers**. What happens to standard $R^2$?
+In `50_Startups.csv`, we predict a startup's **Profit ($y$)** from **R&D Spend**, **Administration**, **Marketing Spend**, and **State** (`New York`, `California`, `Florida`, encoded with `OneHotEncoder`). As we saw in that post, not every feature contributes equally—some have strong statistical significance (`p < 0.05`, like `R&D Spend`), while others may add very little signal.
+
+Now imagine you add a completely irrelevant column to `50_Startups.csv`—like **the CEO's favorite color** or **a column of random numbers**. What happens to standard $R^2$?
 
 **Standard $R^2$ will never decrease.** Because Ordinary Least Squares (OLS) can always set the new feature's coefficient to `0` (or find a tiny accidental correlation in the training data), $SS_{res}$ can only stay the same or shrink slightly. As a result, $R^2$ either stays flat or creeps upward.
 
-This creates a dangerous illusion: if you judge a model solely by $R^2$, you will be tempted to keep adding more and more useless features, leading to **overfitting** and poor real-world generalization.
+This creates a dangerous illusion: if you judge a Multiple Linear Regression model solely by $R^2$, you will be tempted to keep adding more and more useless features, leading to **overfitting** and poor real-world generalization.
 
 ---
 
@@ -137,17 +139,20 @@ Look at the fraction $\frac{n - 1}{n - k - 1}$:
 
 ## 5. Calculating Both in Python (`scikit-learn`)
 
-Scikit-Learn provides `r2_score` out of the box. Adjusted $R^2$ is just one extra line of Python using the formula above:
+Scikit-Learn provides `r2_score` out of the box. Adjusted $R^2$ is just one extra line of Python using the formula above.
+
+### Example A: Simple Linear Regression (`Salary_Data.csv`)
+
+Continuing directly from our [Simple Linear Regression](/blogs/simple-linear-regression/) code:
 
 ```python
-import numpy as np
 from sklearn.metrics import r2_score
 
-# Assuming y_test, y_pred, and X_test are already defined
+# Using y_test and y_pred from Salary_Data.csv (test_size = 1/3, random_state = 0)
 r2 = r2_score(y_test, y_pred)
 
-n = X_test.shape[0]  # Number of samples (observations)
-k = X_test.shape[1]  # Number of features (predictors)
+n = X_test.shape[0]  # Number of test samples
+k = X_test.shape[1]  # Number of features (k = 1: Years of Experience)
 
 adjusted_r2 = 1 - (1 - r2) * (n - 1) / (n - k - 1)
 
@@ -155,14 +160,37 @@ print(f"R-Squared:          {r2:.4f}")
 print(f"Adjusted R-Squared: {adjusted_r2:.4f}")
 ```
 
-### Practical Example: Adding a Random Noise Feature
+With only **1 feature** (`Years of Experience`), $R^2$ and Adjusted $R^2$ will be very close to each other—so standard $R^2$ is usually enough here.
 
-Let's see what happens when you add a useless random column to a regression dataset:
+### Example B: Multiple Linear Regression (`50_Startups.csv`)
 
-* **Model A (2 useful features, $n = 100$):**
+Now compare that to our [Multi Linear Regression](/blogs/multi-linear-regression/) code, where we have multiple predictors (`R&D Spend`, `Administration`, `Marketing Spend`, and the one-hot encoded `State` columns):
+
+```python
+from sklearn.metrics import r2_score
+
+# Using y_test and y_pred from 50_Startups.csv (test_size = 0.2, random_state = 0)
+r2 = r2_score(y_test, y_pred)
+
+n = X_test.shape[0]  # Number of test samples (10 rows out of 50)
+k = X_test.shape[1]  # Number of features after OneHotEncoder
+
+adjusted_r2 = 1 - (1 - r2) * (n - 1) / (n - k - 1)
+
+print(f"R-Squared:          {r2:.4f}")
+print(f"Adjusted R-Squared: {adjusted_r2:.4f}")
+```
+
+Because `50_Startups.csv` has **multiple features** and a relatively small test split, **Adjusted $R^2$** is especially valuable: if you experiment with dropping a weak column (such as `Administration` or a redundant noise feature), you can immediately see whether the model actually improved or just got more complex.
+
+### Why Adjusted $R^2$ Matters When Adding Features
+
+Compare two hypothetical models trained on the same `n = 100` startup records:
+
+* **Model A (2 useful features: `R&D Spend`, `Marketing Spend`):**
   * $R^2 = 0.8500$
   * $R^2_{adj} = 1 - (1 - 0.8500) \times \frac{99}{97} = 0.8469$
-* **Model B (2 useful features + 10 random noise features, $k = 12, n = 100$):**
+* **Model B (2 useful features + 10 random noise features, $k = 12$):**
   * $R^2 = 0.8550$ *(looks slightly better!)*
   * $R^2_{adj} = 1 - (1 - 0.8550) \times \frac{99}{87} = 0.8350$ *(drops clearly—exposing the noise!)*
 
