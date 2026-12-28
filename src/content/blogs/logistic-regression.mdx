@@ -1,0 +1,207 @@
+---
+title: "Logistic Regression Explained: Intuition, Math, Examples & Python Implementation"
+description: Learn how Logistic Regression works for binary classification, why Linear Regression falls short, how the Sigmoid function and decision boundary turn probabilities into predictions, and how to implement it in Python with Scikit-Learn.
+pubDate: "2026-12-28"
+author: Mohan Sai Puttagunta
+tags:
+  - Machine Learning
+  - Classification
+  - Logistic Regression
+  - Sigmoid Function
+  - Scikit-Learn
+  - Python
+category: Blogs
+featured: false
+difficulty: Beginner
+parent: getting-started-with-machine-learning
+previous: r-squared-and-adjusted-r-squared
+series: Classification
+faqs:
+  - question: "Is Logistic Regression a regression or classification algorithm?"
+    answer: "Despite its name, Logistic Regression is a classification algorithm. It is called 'regression' because it computes a linear combination of input features (just like Linear Regression) and then passes that output through a Sigmoid function to predict probabilities between 0 and 1."
+  - question: "Why can't we use Linear Regression for binary classification?"
+    answer: "Linear Regression outputs unbounded continuous values that can fall below 0 or exceed 1, which makes no sense as probabilities. It is also heavily skewed by outliers, causing the decision boundary to shift inaccurately."
+  - question: "What is the default decision threshold in Logistic Regression?"
+    answer: "The default threshold is 0.5. If the predicted probability is greater than or equal to 0.5, the model predicts Class 1; otherwise, it predicts Class 0. You can adjust this threshold depending on your use case (for example, lowering it in medical diagnosis to catch more positive cases)."
+  - question: "Does Logistic Regression require feature scaling?"
+    answer: "Yes, feature scaling (such as StandardScaler) is strongly recommended when features have different magnitudes (like Age vs. Estimated Salary). It helps gradient descent converge faster and prevents regularization from unfairly penalizing features with smaller scales."
+---
+
+Despite having the word **"Regression"** in its name, **Logistic Regression** is one of the most popular and fundamental **classification** algorithms in Machine Learning.
+
+While regression models predict a continuous number (like a house price or salary), Logistic Regression predicts the **probability that an observation belongs to a specific class**—such as:
+
+* **Yes / No:** Will a customer buy a product after seeing an ad?
+* **Spam / Not Spam:** Is an incoming email spam?
+* **Pass / Fail:** Will a student pass an exam based on hours studied?
+* **Disease / Healthy:** Does a patient have a specific medical condition?
+
+This guide walks through the intuition behind Logistic Regression, the Sigmoid function, real-world visual examples, the decision boundary, and a complete Python implementation using `scikit-learn`.
+
+---
+
+## 1. Why Not Just Use Linear Regression?
+
+Imagine you want to predict whether a student **passes (`1`)** or **fails (`0`)** an exam based on **Hours Studied**.
+
+If you fit a standard **Linear Regression** line (`y = b0 + b1 * x`) to this binary data, two big problems appear immediately:
+
+1. **Invalid probabilities:** A straight line stretches forever—predicting values **below `0`** (like `-0.25`) for students who studied very little, and **above `1`** (like `1.30`) for students who studied a lot. Probabilities must always stay between `0` and `1`.
+2. **Sensitivity to outliers:** A single student who studied for `20` hours pulls the straight line downward, shifting the `0.5` cutoff point and misclassifying students in the middle.
+
+![Comparison of Linear Regression line going out of bounds versus Logistic Regression Sigmoid curve staying between 0 and 1](/images/logistic-regression-linear-vs-sigmoid.svg)
+
+*Linear Regression (dashed orange) predicts impossible probabilities below `0` and above `1`. Logistic Regression (solid blue) smoothly bends the output into an S-curve bounded strictly between `0` and `1`.*
+
+---
+
+## 2. The Sigmoid Function (The Heart of Logistic Regression)
+
+To squash any real number into a valid probability between **`0`** and **`1`**, Logistic Regression passes the linear equation through the **Sigmoid (Logistic) Function**:
+
+$$
+\sigma(z) = \frac{1}{1 + e^{-z}}
+$$
+
+Where $z$ is the linear combination of your input features:
+
+$$
+z = b_0 + b_1 x_1 + b_2 x_2 + \dots + b_n x_n
+$$
+
+* When $z$ is **very large and positive**, $e^{-z}$ approaches `0`, so $\sigma(z) \to 1$.
+* When $z$ is **very large and negative**, $e^{-z}$ becomes huge, so $\sigma(z) \to 0$.
+* When $z = 0$, $e^0 = 1$, so $\sigma(0) = \frac{1}{1 + 1} = 0.5$.
+
+![Sigmoid function S-curve showing log-odds z on the x-axis, probability sigma(z) on the y-axis, and the 0.5 decision threshold](/images/logistic-regression-sigmoid-threshold.svg)
+
+*The Sigmoid function maps any linear score `z` to a probability between `0` and `1`. By default, `p >= 0.5` maps to Class 1 and `p < 0.5` maps to Class 0.*
+
+### Concrete Calculation Example
+
+Suppose our trained exam-passing model learns $b_0 = -7.5$ and $b_1 = 1.5$:
+
+$$
+z = -7.5 + 1.5 \times (\text{Hours Studied})
+$$
+
+Let's plug in three students:
+
+| Student | Hours Studied | Linear Score ($z$) | Probability $\sigma(z)$ | Prediction (Threshold `0.5`) |
+| --- | :---: | :---: | :---: | :---: |
+| **A** | `3` | `-3.0` | `0.047` (4.7%) | **Fail (`0`)** |
+| **B** | `5` | `0.0` | `0.500` (50.0%) | **Pass (`1`)** *(borderline)* |
+| **C** | `7` | `+3.0` | `0.953` (95.3%) | **Pass (`1`)** |
+
+Notice how intuitive this is: instead of just saying *"Pass"* or *"Fail"*, Logistic Regression tells you **how confident** it is (`95.3%` vs. `50.0%`).
+
+---
+
+## 3. Understanding the Decision Boundary
+
+When you have **two features**—for example, the classic **Social Network Ads** problem where we predict whether a user **Purchased (`1`)** or **Did Not Buy (`0`)** a product based on **Age** and **Estimated Salary**—the threshold $p = 0.5$ corresponds to a **straight line** called the **linear decision boundary**.
+
+Mathematically, the decision boundary is the exact set of points where $z = 0$:
+
+$$
+b_0 + b_1 \cdot \text{Age} + b_2 \cdot \text{Salary} = 0
+$$
+
+* Points on **one side** of the line have $z > 0 \implies p > 0.5 \implies$ **Predicted: `1` (Purchased)**.
+* Points on the **other side** of the line have $z < 0 \implies p < 0.5 \implies$ **Predicted: `0` (Did Not Buy)**.
+
+![2D scatter plot showing Logistic Regression linear decision boundary separating red Did Not Buy points from blue Purchased points](/images/logistic-regression-decision-boundary.svg)
+
+*Because Logistic Regression is a linear classifier, its decision boundary is always a straight line in 2D (or a flat hyperplane in higher dimensions). A few real-world data points near the line may still be misclassified.*
+
+> **Tip:** If your two classes are separated by a **curved or circular** boundary, standard Logistic Regression will struggle. In that case, you can either add **polynomial features** or switch to a non-linear classifier such as SVM (RBF kernel), Decision Tree, or Random Forest.
+
+---
+
+## 4. How Logistic Regression Learns (Log Loss)
+
+Unlike Linear Regression—which minimizes **Mean Squared Error (MSE)**—Logistic Regression minimizes **Binary Cross-Entropy (Log Loss)**:
+
+$$
+\text{Loss}(y, \hat{p}) = -\left[ y \log(\hat{p}) + (1 - y) \log(1 - \hat{p}) \right]
+$$
+
+Why not use MSE with a Sigmoid curve? Because plugging the Sigmoid function into MSE creates a **non-convex** wavy surface full of local minima. **Log Loss** is **convex**, guaranteeing that optimization finds the single global minimum.
+
+It also **heavily penalizes confident wrong predictions**:
+
+* If the actual label is `1` and the model predicts `0.95`, the loss is tiny (`0.05`).
+* If the actual label is `1` and the model predicts `0.01`, the loss explodes (`4.61`).
+
+---
+
+## 5. Python Implementation with Scikit-Learn
+
+Here is a complete, runnable example predicting whether a customer purchases a product based on `Age` and `EstimatedSalary`.
+
+```python
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import confusion_matrix, accuracy_score
+
+# 1. Sample dataset (Age, EstimatedSalary, Purchased)
+data = {
+    "Age": [22, 25, 28, 30, 32, 35, 38, 42, 45, 48, 52, 55],
+    "EstimatedSalary": [25000, 32000, 45000, 52000, 48000, 68000, 75000, 82000, 95000, 110000, 125000, 140000],
+    "Purchased": [0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1],
+}
+df = pd.DataFrame(data)
+
+X = df[["Age", "EstimatedSalary"]]
+y = df["Purchased"]
+
+# 2. Split into training and test sets
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.25, random_state=42
+)
+
+# 3. Feature scaling (important for Logistic Regression!)
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+# 4. Train the Logistic Regression model
+classifier = LogisticRegression(random_state=42)
+classifier.fit(X_train_scaled, y_train)
+
+# 5. Predict probabilities and classes
+y_pred = classifier.predict(X_test_scaled)
+y_prob = classifier.predict_proba(X_test_scaled)[:, 1]
+
+# 6. Evaluate the model
+print("Predicted Classes:", y_pred)
+print("Predicted Probabilities:", np.round(y_prob, 3))
+print("Confusion Matrix:\n", confusion_matrix(y_test, y_pred))
+print("Accuracy:", accuracy_score(y_test, y_pred))
+```
+
+Notice we used **`classifier.predict_proba()`** to inspect the raw Sigmoid probability for each test sample—not just the final `0` or `1` label.
+
+---
+
+## 6. Linear vs. Logistic Regression at a Glance
+
+| Feature | Linear Regression | Logistic Regression |
+| --- | --- | --- |
+| **Problem Type** | Regression (continuous values) | Classification (categorical classes) |
+| **Output Range** | $-\infty$ to $+\infty$ | `0` to `1` (probabilities) |
+| **Core Function** | Straight line ($b_0 + b_1 x$) | Sigmoid curve ($\frac{1}{1 + e^{-z}}$) |
+| **Loss Function** | Mean Squared Error (MSE) | Binary Cross-Entropy (Log Loss) |
+| **Example Use Case** | Predicting salary or house price | Predicting spam, churn, or exam pass/fail |
+
+---
+
+## 7. Key Takeaways
+
+* **Logistic Regression is for classification**, predicting probabilities between `0` and `1` using the **Sigmoid function**.
+* The **decision threshold** (default `0.5`) converts probabilities into class labels (`0` or `1`).
+* Its **decision boundary is linear**, making it fast, interpretable, and a strong baseline for binary classification problems.
+* Always **scale your features** (e.g., `StandardScaler`) and evaluate with classification metrics like **Confusion Matrix, Precision, Recall, and F1-Score** rather than $R^2$.

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" width="900" height="460" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+  <rect width="900" height="460" fill="#ffffff" rx="12"/>
+  <rect x="1" y="1" width="898" height="458" fill="none" stroke="#e2e8f0" stroke-width="2" rx="12"/>
+
+  <!-- Title -->
+  <text x="450" y="38" text-anchor="middle" font-size="20" font-weight="700" fill="#0f172a">The Sigmoid Function &amp; Probability Threshold</text>
+  <text x="450" y="64" text-anchor="middle" font-size="15" font-weight="600" fill="#2563eb">σ(z) = 1 / (1 + e⁻ᶻ)   where   z = b₀ + b₁x₁ + b₂x₂ + ...</text>
+
+  <!-- Plot Area: x from 95 to 820 (width 725, z from -6 to +6), y from 95 to 365 (height 270, p from 0 to 1) -->
+  <!-- x(z) = 95 + ((z+6)/12)*725 -->
+  <!-- y(p) = 365 - p*270 -->
+
+  <!-- Shaded decision regions -->
+  <rect x="95" y="230" width="362.5" height="135" fill="#fef2f2" opacity="0.7"/>
+  <rect x="457.5" y="95" width="362.5" height="135" fill="#ecfdf5" opacity="0.7"/>
+
+  <text x="276" y="346" text-anchor="middle" font-size="12.5" font-weight="700" fill="#dc2626">Predict Class 0 (No / Fail / Not Spam)</text>
+  <text x="639" y="120" text-anchor="middle" font-size="12.5" font-weight="700" fill="#059669">Predict Class 1 (Yes / Pass / Spam)</text>
+
+  <!-- Grid -->
+  <g stroke="#e2e8f0" stroke-width="1">
+    <line x1="95" y1="95" x2="820" y2="95" stroke-dasharray="4,4" stroke="#94a3b8"/>
+    <line x1="95" y1="162.5" x2="820" y2="162.5"/>
+    <line x1="95" y1="297.5" x2="820" y2="297.5"/>
+    <line x1="95" y1="365" x2="820" y2="365"/>
+    <line x1="215.8" y1="95" x2="215.8" y2="365"/>
+    <line x1="336.7" y1="95" x2="336.7" y2="365"/>
+    <line x1="578.3" y1="95" x2="578.3" y2="365"/>
+    <line x1="699.2" y1="95" x2="699.2" y2="365"/>
+  </g>
+
+  <!-- Center z=0 and Threshold p=0.5 -->
+  <line x1="457.5" y1="95" x2="457.5" y2="365" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5,5"/>
+  <line x1="95" y1="230" x2="820" y2="230" stroke="#4f46e5" stroke-width="2" stroke-dasharray="6,4"/>
+
+  <!-- Outer Axes -->
+  <line x1="95" y1="95" x2="95" y2="365" stroke="#334155" stroke-width="2"/>
+  <line x1="95" y1="365" x2="820" y2="365" stroke="#334155" stroke-width="2"/>
+
+  <!-- Y-axis ticks -->
+  <text x="85" y="99" text-anchor="end" font-size="12" fill="#334155">1.0</text>
+  <text x="85" y="167" text-anchor="end" font-size="12" fill="#334155">0.75</text>
+  <text x="85" y="234" text-anchor="end" font-size="12" font-weight="700" fill="#4f46e5">0.5</text>
+  <text x="85" y="302" text-anchor="end" font-size="12" fill="#334155">0.25</text>
+  <text x="85" y="369" text-anchor="end" font-size="12" fill="#334155">0.0</text>
+  <text x="32" y="230" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a" transform="rotate(-90 32 230)">Probability σ(z)</text>
+
+  <!-- X-axis ticks -->
+  <text x="95" y="388" text-anchor="middle" font-size="12" fill="#334155">-6</text>
+  <text x="215.8" y="388" text-anchor="middle" font-size="12" fill="#334155">-4</text>
+  <text x="336.7" y="388" text-anchor="middle" font-size="12" fill="#334155">-2</text>
+  <text x="457.5" y="388" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">0</text>
+  <text x="578.3" y="388" text-anchor="middle" font-size="12" fill="#334155">2</text>
+  <text x="699.2" y="388" text-anchor="middle" font-size="12" fill="#334155">4</text>
+  <text x="820" y="388" text-anchor="middle" font-size="12" fill="#334155">6</text>
+  <text x="457.5" y="418" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">Log-Odds (z = b₀ + b₁x)</text>
+
+  <!-- Sigmoid Curve -->
+  <path d="M 95,364.3
+           L 155,363.2 L 215.8,360.1 L 276.3,352.2 L 336.7,332.8
+           L 397.1,292.4 L 457.5,230.0 L 517.9,167.6 L 578.3,127.2
+           L 638.8,107.8 L 699.2,99.9 L 759.6,96.8 L 820,95.7"
+        fill="none" stroke="#2563eb" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Highlighted Center Point -->
+  <circle cx="457.5" cy="230" r="7" fill="#4f46e5" stroke="#ffffff" stroke-width="2.5"/>
+  <rect x="468" y="236" width="142" height="24" rx="4" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="539" y="252" text-anchor="middle" font-size="11.5" font-weight="600" fill="#4338ca">(z = 0, p = 0.50)</text>
+
+  <!-- Asymptote notes -->
+  <text x="795" y="114" text-anchor="end" font-size="11" fill="#64748b">As z → +∞, σ(z) → 1</text>
+  <text x="112" y="352" text-anchor="start" font-size="11" fill="#64748b">As z → -∞, σ(z) → 0</text>
+</svg>
