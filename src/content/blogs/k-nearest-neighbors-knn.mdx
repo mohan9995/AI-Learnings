@@ -1,0 +1,232 @@
+---
+title: "K-Nearest Neighbors (KNN) Explained: Intuition, Math, Social_Network_Ads Example & Python"
+description: Learn how K-Nearest Neighbors (KNN) classifies data using Euclidean distance and majority voting, walk through the Social_Network_Ads.csv dataset in Python with Scikit-Learn, and see the confusion matrix and decision boundary plots.
+pubDate: "2026-12-29"
+author: Mohan Sai Puttagunta
+tags:
+  - Machine Learning
+  - Classification
+  - KNN
+  - K-Nearest Neighbors
+  - Scikit-Learn
+  - Python
+category: Blogs
+featured: false
+difficulty: Beginner
+parent: getting-started-with-machine-learning
+previous: logistic-regression
+series: Classification
+faqs:
+  - question: "Why is feature scaling mandatory for KNN?"
+    answer: "KNN calculates distances between points. Without scaling, a feature with a huge range (like EstimatedSalary from 15,000 to 150,000) completely dominates a feature with a small range (like Age from 18 to 60), distorting which points appear 'nearest'."
+  - question: "How do you choose the value of K?"
+    answer: "A very small K (like K=1) can overfit to noise, while a very large K smooths out the boundary and may underfit. In practice, K=5 is a common starting point, and using an odd number for binary classification helps avoid tied votes."
+  - question: "What is the difference between Logistic Regression and KNN?"
+    answer: "Logistic Regression is a linear model that learns a straight decision boundary during training. KNN is a non-linear, instance-based ('lazy') learner that stores the training data and predicts by checking the K closest neighbors—allowing it to capture curved decision boundaries."
+---
+
+**K-Nearest Neighbors (KNN)** is one of the simplest, most intuitive classification algorithms in Machine Learning. Its core idea is simple:
+
+> **"You are the average of the `K` people closest to you."**
+
+Instead of learning an explicit equation like [Logistic Regression](/blogs/logistic-regression/), KNN stores the training data and—whenever a new point arrives—finds the **`K` closest points** (neighbors) and assigns the **majority class**.
+
+---
+
+## 1. How KNN Works (Step by Step)
+
+Suppose we want to predict whether a new user will **Purchase (`1`)** or **Not Buy (`0`)** a product:
+
+1. **Choose `K`** — the number of nearest neighbors to consider (commonly `K = 5`, using an odd number to avoid ties).
+2. **Calculate distance** between the new data point and every point in the training set (most commonly **Euclidean distance**).
+3. **Pick the `K` nearest neighbors** with the smallest distances.
+4. **Take a majority vote** among those `K` neighbors to assign the predicted class.
+
+![Diagram showing K-Nearest Neighbors with K=5 taking a majority vote among 3 green Class 1 and 2 red Class 0 neighbors](/images/knn-how-it-works.svg)
+
+*With `K = 5`, 3 of the 5 closest neighbors belong to Class 1 (green) and 2 belong to Class 0 (red)—so KNN predicts **Class 1**.*
+
+### The Distance Formula (Euclidean Distance)
+
+When using `metric = 'minkowski'` and `p = 2` in `scikit-learn`, KNN uses standard **Euclidean distance**:
+
+$$
+d(P_1, P_2) = \sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2}
+$$
+
+Because KNN relies directly on distance, **feature scaling is essential**—otherwise `EstimatedSalary` (up to `150,000`) would completely overpower `Age` (`18` to `60`).
+
+---
+
+## 2. Hands-On Example: `Social_Network_Ads.csv` in Python
+
+Let's apply KNN to the exact same **`Social_Network_Ads.csv`** dataset (400 users with `Age`, `EstimatedSalary`, and `Purchased`) so we can compare it directly against Logistic Regression.
+
+### Sample of the Dataset
+
+| Age | EstimatedSalary | Purchased |
+| :---: | :---: | :---: |
+| `19` | `19000` | `0` |
+| `35` | `20000` | `0` |
+| `26` | `43000` | `0` |
+| `32` | `150000` | `1` |
+| `47` | `25000` | `1` |
+| `48` | `41000` | `1` |
+| `30` | `135000` | `1` |
+
+### Step 1: Import Libraries & Load the Dataset
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
+
+dataset = pd.read_csv('Social_Network_Ads.csv')
+X = dataset.iloc[:, :-1].values
+y = dataset.iloc[:, -1].values
+```
+
+### Step 2: Split into Training and Test Sets
+
+```python
+from sklearn.model_selection import train_test_split
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size = 0.25, random_state = 0)
+```
+
+### Step 3: Feature Scaling
+
+```python
+from sklearn.preprocessing import StandardScaler
+sc = StandardScaler()
+X_train = sc.fit_transform(X_train)
+X_test = sc.transform(X_test)
+```
+
+### Step 4: Train the KNN Model
+
+We use `n_neighbors = 5` and Euclidean distance (`metric = 'minkowski', p = 2`):
+
+```python
+from sklearn.neighbors import KNeighborsClassifier
+classifier = KNeighborsClassifier(n_neighbors = 5, metric = 'minkowski', p = 2)
+classifier.fit(X_train, y_train)
+```
+
+### Step 5: Predict a New User & the Test Set
+
+```python
+# Predicting a new result (Age=30, EstimatedSalary=87000)
+print(classifier.predict(sc.transform([[30, 87000]])))
+
+# Output:
+# [0]
+
+# Predicting the Test set results
+y_pred = classifier.predict(X_test)
+print(np.concatenate((y_pred.reshape(len(y_pred), 1), y_test.reshape(len(y_test), 1)), 1))
+```
+
+### Step 6: Evaluate with Confusion Matrix & Accuracy
+
+```python
+from sklearn.metrics import confusion_matrix, accuracy_score
+cm = confusion_matrix(y_test, y_pred)
+print(cm)
+accuracy_score(y_test, y_pred)
+```
+
+**Output:**
+
+```text
+[[64  4]
+ [ 3 29]]
+
+0.93
+```
+
+Look at that improvement on the exact same **100 test users**:
+* **64 True Negatives (TN):** Correctly predicted `0` (Did Not Buy).
+* **29 True Positives (TP):** Correctly predicted `1` (Purchased).
+* **4 False Positives (FP):** Predicted `1`, actually `0`.
+* **3 False Negatives (FN):** Predicted `0`, actually `1`.
+* **Accuracy:** `(64 + 29) / 100 = 0.93` (**93%**).
+
+### Step 7: Visualize the Training & Test Set Decision Boundaries
+
+Because KNN is a **non-linear classifier**, its decision boundary curves organically around clusters of users—instead of drawing a rigid straight line:
+
+```python
+from matplotlib.colors import ListedColormap
+
+# Visualising the Training set results
+X_set, y_set = sc.inverse_transform(X_train), y_train
+X1, X2 = np.meshgrid(
+    np.arange(start = X_set[:, 0].min() - 10, stop = X_set[:, 0].max() + 10, step = 1),
+    np.arange(start = X_set[:, 1].min() - 1000, stop = X_set[:, 1].max() + 1000, step = 1)
+)
+plt.contourf(
+    X1, X2,
+    classifier.predict(sc.transform(np.array([X1.ravel(), X2.ravel()]).T)).reshape(X1.shape),
+    alpha = 0.75,
+    cmap = ListedColormap(('red', 'green'))
+)
+plt.xlim(X1.min(), X1.max())
+plt.ylim(X2.min(), X2.max())
+for i, j in enumerate(np.unique(y_set)):
+    plt.scatter(X_set[y_set == j, 0], X_set[y_set == j, 1], c = ListedColormap(('red', 'green'))(i), label = j)
+plt.title('K-NN (Training set)')
+plt.xlabel('Age')
+plt.ylabel('Estimated Salary')
+plt.legend()
+plt.show()
+
+# Visualising the Test set results
+X_set, y_set = sc.inverse_transform(X_test), y_test
+X1, X2 = np.meshgrid(
+    np.arange(start = X_set[:, 0].min() - 10, stop = X_set[:, 0].max() + 10, step = 1),
+    np.arange(start = X_set[:, 1].min() - 1000, stop = X_set[:, 1].max() + 1000, step = 1)
+)
+plt.contourf(
+    X1, X2,
+    classifier.predict(sc.transform(np.array([X1.ravel(), X2.ravel()]).T)).reshape(X1.shape),
+    alpha = 0.75,
+    cmap = ListedColormap(('red', 'green'))
+)
+plt.xlim(X1.min(), X1.max())
+plt.ylim(X2.min(), X2.max())
+for i, j in enumerate(np.unique(y_set)):
+    plt.scatter(X_set[y_set == j, 0], X_set[y_set == j, 1], c = ListedColormap(('red', 'green'))(i), label = j)
+plt.title('K-NN (Test set)')
+plt.xlabel('Age')
+plt.ylabel('Estimated Salary')
+plt.legend()
+plt.show()
+```
+
+**Training Set Output:**
+
+![K-NN Training set plot showing curved non-linear decision boundary on Social_Network_Ads.csv](/images/knn-training-set-plot.png)
+
+**Test Set Output:**
+
+![K-NN Test set plot showing curved non-linear decision boundary on Social_Network_Ads.csv](/images/knn-test-set-plot.png)
+
+---
+
+## 3. KNN vs. Logistic Regression (`Social_Network_Ads.csv`)
+
+| Metric | Logistic Regression | K-Nearest Neighbors (`K = 5`) |
+| --- | :---: | :---: |
+| **Decision Boundary** | Linear (straight line) | Non-linear (curved) |
+| **Feature Scaling Needed?** | Recommended | **Mandatory** |
+| **Confusion Matrix** | `[[65, 3], [8, 24]]` | `[[64, 4], [3, 29]]` |
+| **Test Accuracy** | `89%` | **`93%`** |
+
+---
+
+## 4. Key Takeaways
+
+* **KNN classifies by proximity:** pick `K`, measure distance, and take a majority vote.
+* **Always scale your features** with `StandardScaler` before training KNN.
+* Its **non-linear boundary** outperformed Logistic Regression on `Social_Network_Ads.csv` (**93%** vs. **89%**).
+* **Trade-off:** KNN is fast to train, but prediction slows down on very large datasets because it must compute distances to every stored training point.
