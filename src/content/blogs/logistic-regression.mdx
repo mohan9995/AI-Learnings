@@ -199,10 +199,15 @@ Let's predict whether a **30-year-old earning \$87,000** will purchase the produ
 # Predicting a new result
 print(classifier.predict(sc.transform([[30, 87000]])))
 
+# Output:
+# [0]
+
 # Predicting the Test set results
 y_pred = classifier.predict(X_test)
 print(np.concatenate((y_pred.reshape(len(y_pred), 1), y_test.reshape(len(y_test), 1)), 1))
 ```
+
+The model predicts **`[0]`**—meaning a 30-year-old earning \$87,000 is predicted **not to purchase** the product.
 
 ### Step 6: Evaluate with Confusion Matrix & Accuracy
 
@@ -213,7 +218,21 @@ print(cm)
 accuracy_score(y_test, y_pred)
 ```
 
-On `Social_Network_Ads.csv` with `test_size = 0.25` and `random_state = 0`, the **Confusion Matrix** shows how many predictions were correct vs. incorrect for both classes (`0` and `1`), giving you a much richer picture than accuracy alone.
+**Output:**
+
+```text
+[[65  3]
+ [ 8 24]]
+
+0.89
+```
+
+Reading the Confusion Matrix on the **100 test users**:
+* **65 True Negatives (TN):** Correctly predicted `0` (Did Not Buy).
+* **24 True Positives (TP):** Correctly predicted `1` (Purchased).
+* **3 False Positives (FP):** Incorrectly predicted `1` when the user actually did not buy.
+* **8 False Negatives (FN):** Incorrectly predicted `0` when the user actually purchased.
+* **Accuracy:** `(65 + 24) / 100 = 0.89` (**89%**).
 
 ### Step 7: Visualize the Training & Test Set Decision Boundaries
 
@@ -266,6 +285,14 @@ plt.ylabel('Estimated Salary')
 plt.legend()
 plt.show()
 ```
+
+**Training Set Output:**
+
+![Logistic Regression Training set plot showing linear decision boundary on Social_Network_Ads.csv](/images/logistic-regression-training-set-plot.png)
+
+**Test Set Output:**
+
+![Logistic Regression Test set plot showing linear decision boundary on Social_Network_Ads.csv](/images/logistic-regression-test-set-plot.png)
 
 ---
 

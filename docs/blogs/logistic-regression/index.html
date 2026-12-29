@@ -197,15 +197,31 @@
 <pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#6A737D"># Predicting a new result</span></span>
 <span class="line"><span style="color:#79B8FF">print</span><span style="color:#E1E4E8">(classifier.predict(sc.transform([[</span><span style="color:#79B8FF">30</span><span style="color:#E1E4E8">, </span><span style="color:#79B8FF">87000</span><span style="color:#E1E4E8">]])))</span></span>
 <span class="line"></span>
+<span class="line"><span style="color:#6A737D"># Output:</span></span>
+<span class="line"><span style="color:#6A737D"># [0]</span></span>
+<span class="line"></span>
 <span class="line"><span style="color:#6A737D"># Predicting the Test set results</span></span>
 <span class="line"><span style="color:#E1E4E8">y_pred </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> classifier.predict(X_test)</span></span>
 <span class="line"><span style="color:#79B8FF">print</span><span style="color:#E1E4E8">(np.concatenate((y_pred.reshape(</span><span style="color:#79B8FF">len</span><span style="color:#E1E4E8">(y_pred), </span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">), y_test.reshape(</span><span style="color:#79B8FF">len</span><span style="color:#E1E4E8">(y_test), </span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">)), </span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">))</span></span></code></pre>
+<p>The model predicts <strong><code>[0]</code></strong>—meaning a 30-year-old earning $87,000 is predicted <strong>not to purchase</strong> the product.</p>
 <h3 id="step-6-evaluate-with-confusion-matrix--accuracy">Step 6: Evaluate with Confusion Matrix &amp; Accuracy</h3>
 <pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#F97583">from</span><span style="color:#E1E4E8"> sklearn.metrics </span><span style="color:#F97583">import</span><span style="color:#E1E4E8"> confusion_matrix, accuracy_score</span></span>
 <span class="line"><span style="color:#E1E4E8">cm </span><span style="color:#F97583">=</span><span style="color:#E1E4E8"> confusion_matrix(y_test, y_pred)</span></span>
 <span class="line"><span style="color:#79B8FF">print</span><span style="color:#E1E4E8">(cm)</span></span>
 <span class="line"><span style="color:#E1E4E8">accuracy_score(y_test, y_pred)</span></span></code></pre>
-<p>On <code>Social_Network_Ads.csv</code> with <code>test_size = 0.25</code> and <code>random_state = 0</code>, the <strong>Confusion Matrix</strong> shows how many predictions were correct vs. incorrect for both classes (<code>0</code> and <code>1</code>), giving you a much richer picture than accuracy alone.</p>
+<p><strong>Output:</strong></p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>[[65  3]</span></span>
+<span class="line"><span> [ 8 24]]</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>0.89</span></span></code></pre>
+<p>Reading the Confusion Matrix on the <strong>100 test users</strong>:</p>
+<ul>
+<li><strong>65 True Negatives (TN):</strong> Correctly predicted <code>0</code> (Did Not Buy).</li>
+<li><strong>24 True Positives (TP):</strong> Correctly predicted <code>1</code> (Purchased).</li>
+<li><strong>3 False Positives (FP):</strong> Incorrectly predicted <code>1</code> when the user actually did not buy.</li>
+<li><strong>8 False Negatives (FN):</strong> Incorrectly predicted <code>0</code> when the user actually purchased.</li>
+<li><strong>Accuracy:</strong> <code>(65 + 24) / 100 = 0.89</code> (<strong>89%</strong>).</li>
+</ul>
 <h3 id="step-7-visualize-the-training--test-set-decision-boundaries">Step 7: Visualize the Training &amp; Test Set Decision Boundaries</h3>
 <p>Using <code>np.meshgrid</code> and <code>plt.contourf</code>, we can color the entire feature space red (predicted <code>0</code>) and green (predicted <code>1</code>) to see the straight linear decision boundary in action:</p>
 <pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#F97583">from</span><span style="color:#E1E4E8"> matplotlib.colors </span><span style="color:#F97583">import</span><span style="color:#E1E4E8"> ListedColormap</span></span>
@@ -253,6 +269,10 @@
 <span class="line"><span style="color:#E1E4E8">plt.ylabel(</span><span style="color:#9ECBFF">&#39;Estimated Salary&#39;</span><span style="color:#E1E4E8">)</span></span>
 <span class="line"><span style="color:#E1E4E8">plt.legend()</span></span>
 <span class="line"><span style="color:#E1E4E8">plt.show()</span></span></code></pre>
+<p><strong>Training Set Output:</strong></p>
+<p><img src="/images/logistic-regression-training-set-plot.png" alt="Logistic Regression Training set plot showing linear decision boundary on Social_Network_Ads.csv"/></p>
+<p><strong>Test Set Output:</strong></p>
+<p><img src="/images/logistic-regression-test-set-plot.png" alt="Logistic Regression Test set plot showing linear decision boundary on Social_Network_Ads.csv"/></p>
 <hr/>
 <h2 id="6-linear-vs-logistic-regression-at-a-glance">6. Linear vs. Logistic Regression at a Glance</h2>
 
