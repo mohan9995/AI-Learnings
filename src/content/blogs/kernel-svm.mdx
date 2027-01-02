@@ -190,7 +190,20 @@ plt.show()
 
 ---
 
-## 4. Key Takeaways
+## 4. Mapping to a Higher Dimension & Non-Linear Kernel SVR
+
+Understanding **Kernel SVM** also unlocks **Non-Linear Support Vector Regression (SVR)**. Here is how all the pieces connect:
+
+1. **SVR Intuition:** In our [Support Vector Regression (SVR)](/blogs/support-vector-regression-svr/) guide, we saw how SVR fits a tube of width $\epsilon$ around the data to predict continuous values rather than classes.
+2. **SVM Intuition:** Standard linear SVM finds the flat hyperplane that maximizes the margin between two classes.
+3. **Kernel SVM Intuition & Mapping to a Higher Dimension:** When data is **not linearly separable** in 2D, mapping it into a **higher-dimensional (3D) space** lifts the points onto a bell-shaped Gaussian surface—making them separable by a simple **flat plane**.
+4. **The Kernel Trick:** Computing that higher-dimensional transformation explicitly is expensive. The Kernel Trick computes the exact same similarity scores directly in the original 2D space using a kernel function.
+5. **Types of Kernel Functions:** Linear, Polynomial, Gaussian RBF, and Sigmoid (covered in Section 2).
+6. **Non-Linear Kernel SVR:** Apply the exact same **RBF Kernel Trick** to **regression** (`SVR(kernel='rbf')`)—instead of a flat separating plane between classes, you get a flat regression surface in the higher-dimensional space that projects back down as a smooth, non-linear curve fitting your data!
+
+---
+
+## 5. Key Takeaways
 
 * **The Kernel Trick** lets SVM separate non-linear data cleanly without explicitly projecting it into higher dimensions.
 * The **Gaussian RBF Kernel** measures similarity to **landmarks** ($l^1, l^2, \dots$), combining them via $K(\vec{x}, \vec{l}^1) + K(\vec{x}, \vec{l}^2)$ to carve out closed, curved decision boundaries.
