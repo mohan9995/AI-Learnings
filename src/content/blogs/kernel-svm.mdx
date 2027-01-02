@@ -65,7 +65,14 @@ Depending on the shape of your data, `scikit-learn`'s `SVC` supports several ker
 
 * **Linear (`kernel='linear'`):** Fast and simple when data is already linearly separable.
 * **Polynomial (`kernel='poly'`):** Captures curved polynomial relationships.
-* **Gaussian RBF (`kernel='rbf'`):** The default and most versatile kernel—ideal for circular, island-shaped, or complex non-linear boundaries.
+* **Gaussian RBF (`kernel='rbf'`):** The default and most versatile kernel—ideal for circular, island-shaped, or complex non-linear boundaries:
+  $$
+  K(\vec{x}, \vec{l}^i) = e^{-\frac{\|\vec{x} - \vec{l}^i\|^2}{2\sigma^2}}
+  $$
+* **Sigmoid (`kernel='sigmoid'`):** Uses the hyperbolic tangent function to behave similarly to a two-layer neural network activation:
+  $$
+  K(X, Y) = \tanh(\gamma \cdot X^T Y + r)
+  $$
 
 ---
 
