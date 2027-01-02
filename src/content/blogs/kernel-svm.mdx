@@ -1,0 +1,190 @@
+---
+title: "Kernel SVM Explained: The Gaussian RBF Kernel, Kernel Trick & Python Implementation"
+description: Learn how Kernel SVM solves non-linear classification using the Gaussian RBF Kernel and landmarks, explore common SVM kernels, and walk through the Social_Network_Ads.csv implementation in Python with Scikit-Learn.
+pubDate: "2027-01-02"
+author: Mohan Sai Puttagunta
+tags:
+  - Machine Learning
+  - Classification
+  - Kernel SVM
+  - SVM
+  - RBF Kernel
+  - Scikit-Learn
+  - Python
+category: Blogs
+featured: false
+difficulty: Intermediate
+parent: getting-started-with-machine-learning
+previous: k-nearest-neighbors-knn
+series: Classification
+faqs:
+  - question: "What is the Kernel Trick in SVM?"
+    answer: "The Kernel Trick lets a Support Vector Machine compute similarities as if the data were mapped into a higher-dimensional space—without actually transforming the coordinates. This makes non-linear classification fast and computationally practical."
+  - question: "Why is the Gaussian RBF kernel the most popular default?"
+    answer: "The Gaussian RBF (Radial Basis Function) kernel can handle complex, closed, and non-linear decision boundaries using similarity to landmark points, and it only requires tuning two key hyperparameters: C (regularization) and gamma (influence radius)."
+  - question: "Do I need feature scaling for Kernel SVM?"
+    answer: "Yes. Because the RBF kernel computes squared Euclidean distances between points and landmarks, unscaled features (like EstimatedSalary vs. Age) would dominate the similarity calculation."
+---
+
+In [Logistic Regression](/blogs/logistic-regression/), our model drew a **straight line** to separate classes. In [K-Nearest Neighbors (KNN)](/blogs/k-nearest-neighbors-knn/), we saw that a **non-linear boundary** can boost accuracy from `89%` to `93%` on `Social_Network_Ads.csv`.
+
+**Kernel SVM (Support Vector Machine)** gives us the best of both worlds: the power of **maximum-margin separation** combined with the ability to learn **smooth, curved, non-linear boundaries** using the **Kernel Trick**.
+
+---
+
+## 1. The Intuition: The Gaussian RBF Kernel & Landmarks
+
+Suppose your data points form **two green clusters** surrounded entirely by **red points**. No single straight line can separate them in 2D space.
+
+The **Gaussian RBF (Radial Basis Function) Kernel** solves this by placing **landmarks** ($l^1, l^2, \dots$) in the feature space and measuring how **similar** (close) any point $\vec{x}$ is to each landmark:
+
+$$
+K(\vec{x}, \vec{l}) = \exp\left(-\frac{\|\vec{x} - \vec{l}\|^2}{2\sigma^2}\right)
+$$
+
+When there are **two landmarks** ($l^1$ and $l^2$), we can combine their similarity scores using the simplified formula:
+
+$$
+K(\vec{x}, \vec{l}^1) + K(\vec{x}, \vec{l}^2)
+$$
+
+* Points **close to $l^1$ or $l^2$** produce a **high combined value** → classified as **Class 1 (Green)**.
+* Points **far from both landmarks** drop close to `0` → classified as **Class 0 (Red)**.
+
+![Diagram illustrating the Gaussian RBF Kernel with two landmarks l1 and l2 separating inner green points from outer red points](/images/kernel-svm-rbf-landmarks.svg)
+
+*By summing the Gaussian similarity around landmarks `l¹` and `l²`, Kernel SVM effortlessly wraps a smooth, non-linear boundary around both green clusters—without needing to manually compute higher-dimensional coordinates.*
+
+---
+
+## 2. Common SVM Kernel Functions
+
+Depending on the shape of your data, `scikit-learn`'s `SVC` supports several kernel functions:
+
+![Comparison of Linear, Polynomial, and Gaussian RBF SVM kernel decision boundaries](/images/kernel-svm-rbf-types.svg)
+
+* **Linear (`kernel='linear'`):** Fast and simple when data is already linearly separable.
+* **Polynomial (`kernel='poly'`):** Captures curved polynomial relationships.
+* **Gaussian RBF (`kernel='rbf'`):** The default and most versatile kernel—ideal for circular, island-shaped, or complex non-linear boundaries.
+
+---
+
+## 3. Hands-On Example: `Social_Network_Ads.csv` in Python
+
+Let's apply **Kernel SVM (`SVC(kernel = 'rbf')`)** to the same **`Social_Network_Ads.csv`** dataset (400 users with `Age`, `EstimatedSalary`, and `Purchased`).
+
+### Step 1: Import Libraries & Load the Dataset
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
+
+dataset = pd.read_csv('Social_Network_Ads.csv')
+X = dataset.iloc[:, :-1].values
+y = dataset.iloc[:, -1].values
+```
+
+### Step 2: Split into Training and Test Sets
+
+```python
+from sklearn.model_selection import train_test_split
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size = 0.25, random_state = 0)
+```
+
+### Step 3: Feature Scaling
+
+Because the RBF kernel relies on distances $\|\vec{x} - \vec{l}\|^2$, **feature scaling is mandatory**:
+
+```python
+from sklearn.preprocessing import StandardScaler
+sc = StandardScaler()
+X_train = sc.fit_transform(X_train)
+X_test = sc.transform(X_test)
+```
+
+### Step 4: Train the Kernel SVM Model
+
+```python
+from sklearn.svm import SVC
+classifier = SVC(kernel = 'rbf', random_state = 0)
+classifier.fit(X_train, y_train)
+```
+
+### Step 5: Predict a New User & the Test Set
+
+```python
+# Predicting a new result (Age=30, EstimatedSalary=87000)
+print(classifier.predict(sc.transform([[30, 87000]])))
+
+# Predicting the Test set results
+y_pred = classifier.predict(X_test)
+print(np.concatenate((y_pred.reshape(len(y_pred), 1), y_test.reshape(len(y_test), 1)), 1))
+```
+
+### Step 6: Evaluate with Confusion Matrix & Accuracy
+
+```python
+from sklearn.metrics import confusion_matrix, accuracy_score
+cm = confusion_matrix(y_test, y_pred)
+print(cm)
+accuracy_score(y_test, y_pred)
+```
+
+### Step 7: Visualize the Training & Test Set Decision Boundaries
+
+```python
+from matplotlib.colors import ListedColormap
+
+# Visualising the Training set results
+X_set, y_set = sc.inverse_transform(X_train), y_train
+X1, X2 = np.meshgrid(
+    np.arange(start = X_set[:, 0].min() - 10, stop = X_set[:, 0].max() + 10, step = 0.25),
+    np.arange(start = X_set[:, 1].min() - 1000, stop = X_set[:, 1].max() + 1000, step = 0.25)
+)
+plt.contourf(
+    X1, X2,
+    classifier.predict(sc.transform(np.array([X1.ravel(), X2.ravel()]).T)).reshape(X1.shape),
+    alpha = 0.75,
+    cmap = ListedColormap(('red', 'green'))
+)
+plt.xlim(X1.min(), X1.max())
+plt.ylim(X2.min(), X2.max())
+for i, j in enumerate(np.unique(y_set)):
+    plt.scatter(X_set[y_set == j, 0], X_set[y_set == j, 1], c = ListedColormap(('red', 'green'))(i), label = j)
+plt.title('Kernel SVM (Training set)')
+plt.xlabel('Age')
+plt.ylabel('Estimated Salary')
+plt.legend()
+plt.show()
+
+# Visualising the Test set results
+X_set, y_set = sc.inverse_transform(X_test), y_test
+X1, X2 = np.meshgrid(
+    np.arange(start = X_set[:, 0].min() - 10, stop = X_set[:, 0].max() + 10, step = 0.25),
+    np.arange(start = X_set[:, 1].min() - 1000, stop = X_set[:, 1].max() + 1000, step = 0.25)
+)
+plt.contourf(
+    X1, X2,
+    classifier.predict(sc.transform(np.array([X1.ravel(), X2.ravel()]).T)).reshape(X1.shape),
+    alpha = 0.75,
+    cmap = ListedColormap(('red', 'green'))
+)
+plt.xlim(X1.min(), X1.max())
+plt.ylim(X2.min(), X2.max())
+for i, j in enumerate(np.unique(y_set)):
+    plt.scatter(X_set[y_set == j, 0], X_set[y_set == j, 1], c = ListedColormap(('red', 'green'))(i), label = j)
+plt.title('Kernel SVM (Test set)')
+plt.xlabel('Age')
+plt.ylabel('Estimated Salary')
+plt.legend()
+plt.show()
+```
+
+---
+
+## 4. Key Takeaways
+
+* **The Kernel Trick** lets SVM separate non-linear data cleanly without explicitly projecting it into higher dimensions.
+* The **Gaussian RBF Kernel** measures similarity to **landmarks** ($l^1, l^2, \dots$), combining them via $K(\vec{x}, \vec{l}^1) + K(\vec{x}, \vec{l}^2)$ to carve out closed, curved decision boundaries.
+* Always apply **feature scaling** (`StandardScaler`) before training `SVC(kernel='rbf')`.
